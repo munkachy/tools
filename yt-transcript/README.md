@@ -22,6 +22,10 @@ Get a YouTube video's transcript as plain text, grouped into 5-minute blocks, re
    python backup_transcript_api.py "https://www.youtube.com/watch?v=VIDEO_ID"
    ```
 
+   | `yt_subtitles.py` | `yt-dlp`, `ffmpeg`, `tesseract` | For videos with **subtitles burned into the picture** (people speaking another language, translated on screen), which the captions leave out. Downloads the video, reads the subtitle strip twice a second with OCR, merges the readings, and puts them in time order with the spoken captions. Runs on your own computer; about 40 seconds for an 18-minute video. `--only-screen` for just the subtitles; `--strip 0.80,0.98` and `--level 205` if a video's subtitles sit elsewhere or are grey. |
+
+   On the Mac mini: `yt-transcript URL` and `yt-subtitles URL` (in `~/bin`; `yt-transcript --update` updates yt-dlp).
+
    Add `--plain` to leave out timestamps. `yt_transcript.py` also takes `-o file.txt` to save the output.
 
 ## If something stops working
