@@ -140,6 +140,12 @@ def tidy(t, W):
     t = re.sub(r'\bis saw\b', 'I saw', t)
     words = re.findall(r"[A-Za-z']+", t)
     good = [w for w in words if known(w, W)]
+    COMMON = {'a', 'i', 'an', 'as', 'at', 'be', 'by', 'do', 'go', 'he', 'if', 'in', 'is', 'it', 'me', 'my', 'no',
+              'of', 'oh', 'ok', 'on', 'or', 'so', 'to', 'up', 'us', 'we', 'ow'}
+    scraps = [x for x in t.split() if len(re.sub(r'[^A-Za-z]', '', x)) <= 2 and re.sub(r'[^A-Za-z]', '', x).lower()
+              not in COMMON or re.search(r'[a-z][A-Z]', x) or re.fullmatch(r'[A-Z]{2,4}', x) and len(t.split()) <= 6]
+    if len(scraps) > max(1, len(t.split()) // 5):
+        return ''
     if len([w for w in good if len(w) >= 3]) < 2 or len(good) / max(1, len(words)) < 0.75 or \
             len(re.sub(r'[^A-Za-z]', '', t)) < 12:
         return ''
