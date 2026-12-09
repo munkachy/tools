@@ -47,9 +47,10 @@ def known(w, W):
 
 def download(url, d):
     out = os.path.join(d, 'v.mp4')
-    subprocess.run(['yt-dlp', '-q', '--no-warnings', '-f', 'bv*[height<=720][ext=mp4]/b[height<=720]',
-                    '-o', out, url], check=True)
-    return out
+    subprocess.run(['yt-dlp', '-q', '--no-warnings', '-f',
+                    'bv*[height<=720][vcodec^=avc1]/bv*[height<=720]/b[height<=720]/bv*/b',
+                    '-o', os.path.join(d, 'v.%(ext)s'), url], check=True)
+    return sorted(glob.glob(os.path.join(d, 'v.*')))[0]
 
 
 def frames(video, d, strip, level):
@@ -59,7 +60,7 @@ def frames(video, d, strip, level):
     os.makedirs(f)
     crop = f"crop=iw*0.7:ih*{bottom - top}:iw*0.15:ih*{top}"
     subprocess.run(['ffmpeg', '-v', 'error', '-i', video, '-vf',
-                    f"fps=2,{crop},format=gray,lut=y='if(gt(val\\,{level})\\,0\\,255)'", os.path.join(f, '%05d.png')],
+                    f"fps=2,{crop},scale=1100:-2:flags=lanczos,format=gray,lut=y='if(gt(val\\,{level})\\,0\\,255)'", os.path.join(f, '%05d.png')],
                    check=True)
     return sorted(glob.glob(os.path.join(f, '*.png')))
 
@@ -144,7 +145,7 @@ def tidy(t, W):
               'of', 'oh', 'ok', 'on', 'or', 'so', 'to', 'up', 'us', 'we', 'ow'}
     scraps = [x for x in t.split() if len(re.sub(r'[^A-Za-z]', '', x)) <= 2 and re.sub(r'[^A-Za-z]', '', x).lower()
               not in COMMON or re.search(r'[a-z][A-Z]', x) or re.fullmatch(r'[A-Z]{2,4}', x) and len(t.split()) <= 6]
-    if len(scraps) > max(1, len(t.split()) // 5):
+    if len(scraps) > len(t.split()) // 6:
         return ''
     if len([w for w in good if len(w) >= 3]) < 2 or len(good) / max(1, len(words)) < 0.75 or \
             len(re.sub(r'[^A-Za-z]', '', t)) < 12:
@@ -160,9 +161,18 @@ def stamp(sec):
 def spoken_lines(url):
     """The captions as sentences with their start times."""
     vtt, _ = fetch_vtt(url)
-    if not vtt:
-        return []
-    cues = parse_vtt(vtt)
+    if vtt:
+        cues = parse_vtt(vtt)
+    else:                        # YouTube refusing yt-dlp for now (429): the other road
+        try:
+            from youtube_transcript_api import YouTubeTranscriptApi
+            vid = re.search(r'(?:v=|youtu\.be/|shorts/)([\w-]{11})', url).group(1)
+            cues = [(x.start, x.text.replace('\n', ' ')) for x in
+                    YouTubeTranscriptApi().fetch(vid, languages=['en', 'en-US', 'en-GB'])]
+            print('Captions came by the backup road (youtube-transcript-api).', file=sys.stderr)
+        except Exception as e:
+            print(f'No captions: {e}', file=sys.stderr)
+            return []
     out, cur, start = [], [], None
     for s, t in cues:
         if start is None:
